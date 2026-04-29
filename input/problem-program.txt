@@ -1,0 +1,39 @@
+The INTEXP Programming Language
+-------------------------------
+An INTEXP program consists of two sections:
+(a) section which declares variables and
+(b) section which declares a sequence of assignments.
+
+Each assignment associates an integer expression with a variable.
+Integer expressions can contain variables (e.g., z),
+pre-assigned variables (e.g., z()), constants (e.g., 7),
+additions (e.g., +), subtractions (e.g., -), products (e.g., *), and
+divisions (e.g., /), and subexpressions in parentheses (e.g., (x+1)).
+Any pre-assigned variable is considered initialized to zero.
+
+Positive example (program belonging to INTEXP language):
+
+VARIABLES x, y, z;
+INSTRUCTIONS
+x=1;
+y=2*(x+7);
+z=z+1;
+x=z();
+
+Negative example (program not belonging to INTEXP language):
+
+VARIABLES x, y,;
+STATEMENTS
+x=1;
+y=2**(x+7);
+z=z^1;
+x=z(6);
+
+----------------------------------------------------------------------------------------------------
+PROBLEM: Construct an ANTLR v4/Java parser and an ANTLR v4/Java lexer for the
+INTEXP language.
+Do not include in the parser textual tokens. Every token must be defined in the
+lexer.
+
+Finally, construct a reasoning containing the main design decisions in order to
+justify that the construction problem has been solved.

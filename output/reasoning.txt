@@ -1,0 +1,62 @@
+Reasoning and Design Decisions
+
+The ANTLR v4 grammar and associated Java code were constructed based on the
+following design decisions to solve the problem accurately and robustly.
+
+Lexer Design
+The lexer is responsible for breaking the input character stream into a sequence
+of tokens.
+Keyword vs. Identifier Distinction: The tokens for keywords (VARIABLES,
+INSTRUCTIONS) are defined as explicit string literals. Crucially, their
+definitions appear before the generic ID rule ([a-zA-Z][a-zA-Z0-9]*). This
+ensures that the lexer prioritizes matching keywords; otherwise, a word
+like "VARIABLES" would be incorrectly tokenized as a generic ID.
+Token Granularity: Each symbol (+, *, (, ;, etc.) is defined as a distinct token.
+This adheres to the problem requirement that "Every token must be defined in the
+lexer" and simplifies the parser rules, making them more readable and maintainable.
+Whitespace Handling: A WS rule matches all whitespace characters (\t, \r, \n,
+and space). The -> skip command instructs the lexer to discard these tokens, so
+the parser does not have to deal with them, greatly simplifying the grammar.
+Data Types: The lexer defines rules for ID (variable names) and INT (integer
+constants) using standard regular expressions, covering all specified operand types.
+
+Parser Design
+The parser defines the syntactic structure of the INTEXP language.
+Top-Down Structure: The grammar starts with a high-level program rule that
+reflects the language's two-section structure: var_section followed by
+instruction_section. The EOF token at the end ensures that the entire input
+file must conform to the grammar, preventing the parser from stopping
+prematurely on a valid prefix.
+Variable Declaration Section (var_section): This rule strictly enforces
+the specified syntax: the VARIABLES keyword, a list of identifiers, and a
+terminating semicolon. The pattern ID (COMMA ID)* elegantly describes a
+comma-separated list of one or more identifiers, correctly rejecting invalid
+inputs like VARIABLES x,;.
+Instruction Section (instruction_section): This rule is defined as the
+INSTRUCTIONS keyword followed by assignment*. The Kleene star (*) allows for
+zero or more assignments, correctly parsing programs that may have variable
+declarations but no executable instructions.
+Expression Parsing (Precedence and Associativity): Handling mathematical
+expressions is a classic parsing challenge.
+Precedence: The grammar uses separate rules for different precedence levels.
+The term rule handles higher-precedence operators (*, /), and the expression
+rule handles lower-precedence ones (+, -). Because an expression is composed
+of terms, the parser is forced to evaluate multiplication and division before
+addition and subtraction. For example, in 2*(x+7), the sub-expression (x+7)
+is parsed first as a single factor.
+Associativity: The use of left-recursive-like patterns, such as term
+( (PLUS | MINUS) term )*, ensures left-associativity for all binary operators.
+An input like a-b-c is parsed as (a-b)-c.
+Operand Handling (factor rule): The factor rule defines the atomic elements
+of an expression. A critical design choice was the ordering of its alternatives.
+The rule for pre-assigned variables, ID LPAREN RPAREN, is placed before the rule
+for regular variables, ID. This resolves a potential ambiguity: when the parser
+sees an identifier like z, it can look ahead one token. If it sees (, it chooses
+the ID LPAREN RPAREN rule; otherwise, it correctly matches z as a simple ID.
+This ensures z() is parsed as a single unit and not as a variable z followed
+by an invalid sequence of tokens. This design correctly accepts z() while
+rejecting invalid forms like z(6).
+By following these design principles, the resulting grammar correctly parses
+all valid INTEXP programs as defined by the specification (including the positive
+example) and fails with clear syntax errors on all invalid programs (including
+the negative examples), thus successfully solving the construction problem.

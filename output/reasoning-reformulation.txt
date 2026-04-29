@@ -1,0 +1,65 @@
+Reasoning and Design Decisions
+This section provides the reasoning for the design of the INTEXP.g4 grammar,
+demonstrating that it correctly solves the problem according to the specified
+requirements.
+1. Combined Grammar File
+The lexer and parser rules are defined within a single INTEXP.g4 file. This is
+the standard and most convenient approach in ANTLR v4. The tool automatically
+generates separate Lexer and Parser classes in the target language (Java) from
+ this single source file.
+2. Strict Separation of Parser and Lexer Rules
+The problem explicitly states: "Do not include in the parser textual tokens.
+Every token must be defined in the lexer."
+Implementation: This constraint has been strictly followed. All terminal symbols,
+including keywords (VARIABLES, INSTRUCTIONS), operators ('+', '*'), and punctuation
+(';', '='), are defined as named tokens in the lexer section (e.g., PLUS: '+';,
+SEMI: ';';). The parser rules (e.g., assignment, expression) exclusively reference
+these token names (PLUS, SEMI), never the literal strings.
+Justification: This is a fundamental principle of good grammar design. It
+decouples the syntax (parser) from the specific characters (lexer), making the
+grammar cleaner, more maintainable, and easier to read.
+3. Top-Down Program Structure
+The grammar defines the language structure from the most general rule (program)
+down to the most specific ones.
+Implementation: The program rule defines an INTEXP program as a var_section
+followed by an instr_section and the end-of-file marker (EOF), ensuring the
+entire input is parsed.
+Justification: This top-down approach naturally models the language's specified
+structure, making the grammar's logic easy to follow. The var_section and
+instr_section rules correctly enforce the use of the VARIABLES and INSTRUCTIONS
+keywords and the required semicolons.
+4. Recursive Expression Parsing (Requirement 1)
+The problem requires that expressions be defined recursively to handle base cases,
+recursive operator cases, and parentheses.
+Implementation: This is achieved through a classic precedence climbing technique
+using a chain of parser rules: expression -> mult_expr -> factor.
+Base Cases (factor): The factor rule represents the highest-precedence elements
+and the termination points of the recursion. It correctly identifies the four
+base/atomic forms: an integer constant (INT), a standard variable (ID), and
+a pre-assigned variable (pre_assigned_var). The last alternative makes the
+rule recursive.
+Pre-assigned Variables: The pre_assigned_var rule (ID LPAREN RPAREN)
+specifically matches the z() syntax, distinguishing it from a regular variable
+z or a function call with arguments z(6).
+Recursive Cases (Operators):
+The mult_expr rule handles multiplication (*) and division (/).
+The expression rule handles addition (+) and subtraction (-).
+Justification: This hierarchical structure correctly implements standard
+mathematical operator precedence. Operations in mult_expr will be evaluated
+before those in expression. The (...)* syntax for operators
+(e.g., ( (PLUS | MINUS) mult_expr )*) correctly models
+left-associativity (e.g., a - b - c is parsed as (a - b) - c), which is
+standard for these arithmetic operators. This design directly fulfills the
+recursive definition requirement.
+5. Lexical Definitions
+The lexer rules are defined to correctly tokenize the input stream.
+Implementation:
+Keywords vs. Identifiers: The keyword rules (VARIABLES, INSTRUCTIONS) are
+placed before the general ID rule.
+Whitespace: The WS rule matches all whitespace characters and uses the -> skip
+command to discard them, so they do not interfere with the parser.
+Justification: Placing keyword rules first is critical. The ANTLR lexer tries
+to match the longest possible token and, in case of a tie, chooses the rule
+defined first. This ensures that VARIABLES is tokenized as the VARIABLES keyword,
+not as a generic ID. Skipping whitespace is standard practice, as it is
+syntactically insignificant in this language.
